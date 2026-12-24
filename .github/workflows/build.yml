@@ -1,0 +1,23 @@
+name: Build AETHERIA APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o AETHERIA_project.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Bundle three.js for offline play
+        run: |
+          npm pack three@0.185.0
+          tar -xzf three-0.185.0.tgz
+          mkdir -p app/src/main/assets/three/examples
+          cp -r package/build app/src/main/assets/three/
+          cp -r package/examples/jsm app/src/main/assets/three/examples/
+      - run: gradle assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk AETHERIA.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: AETHERIA, path: AETHERIA.apk }
